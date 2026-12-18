@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Biz_MBA 전략투자 포트폴리오 NPV/IRR/BEP 시뮬레이터</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts: Inter & Noto Sans KR -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+KR:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans KR', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', 'Noto Sans KR', sans-serif; background-color: #f1f5f9; color: #0f172a; }
+        .glass-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: 1rem; }
+        input[type=range] { accent-color: #2563eb; cursor: pointer; }
+        .header-bg { background: linear-gradient(135deg, #090d16 0%, #1e293b 100%); }
+        .tab-active { background-color: #0f172a; color: #ffffff; }
+        .tab-inactive { background-color: #f1f5f9; color: #475569; }
+    </style>
+</head>
+<body class="min-h-screen pb-16">
+
+    <!-- Top Navigation Header -->
+    <header class="header-bg text-white shadow-xl sticky top-0 z-50 border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center space-x-3.5">
+                <div class="bg-blue-500/20 p-3 rounded-xl border border-blue-400/30 text-blue-400">
+                    <i class="fa-solid fa-chess-knight text-2xl"></i>
+                </div>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="bg-blue-500 text-white font-extrabold text-[10px] px-2 py-0.5 rounded tracking-wider uppercase">Biz_MBA Strategic Bidding</span>
+                        <span class="text-xs text-emerald-400 font-semibold"><i class="fa-solid fa-circle-check mr-1"></i>생산성 전 부문 1등급 달성 기업</span>
+                    </div>
+                    <h1 class="text-lg sm:text-xl font-extrabold text-white tracking-tight mt-0.5">신규 전략투자 포트폴리오 · 재무비율(안정·수익·성장) 통합 시뮬레이터</h1>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3 w-full md:w-auto justify-end">
+                <div class="text-right hidden lg:block border-r border-slate-700 pr-4">
+                    <div class="text-[11px] text-slate-400">가용 기말현금 (당좌자산)</div>
+                    <div class="text-sm font-extrabold text-amber-400" id="header-cash-display">720억 원 (무부채)</div>
+                </div>
+                <button onclick="copyStrategicReport()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs transition-all shadow-lg flex items-center gap-2 active:scale-95">
+                    <i class="fa-solid fa-clipboard-check"></i>
+                    <span>의사결정 보고서 복사</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 space-y-6">
+
+        <!-- Strategic Filtering Status Bar (Excluded vs Selected) -->
+        <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="font-bold text-slate-700 mr-1"><i class="fa-solid fa-filter text-blue-600 mr-1"></i>입찰 스크리닝:</span>
+                <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-bold border border-blue-200">
+                    <i class="fa-solid fa-check mr-1"></i>1. 신기술 B (150억)
+                </span>
+                <span class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-bold border border-emerald-200">
+                    <i class="fa-solid fa-check mr-1"></i>3. SCM 도입 (20억)
+                </span>
+                <span class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700 font-bold border border-amber-200">
+                    <i class="fa-solid fa-check mr-1"></i>5. 부품 선물투자 (입찰)
+                </span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+                <span class="text-slate-400 font-medium">생산성 1등급 포화로 제외:</span>
+                <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-400 line-through">
+                    2. CRM 도입 (20억)
+                </span>
+                <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-400 line-through">
+                    4. 조직문화 혁신 (20억)
+                </span>
+            </div>
+        </section>
+
+        <!-- Main Grid Layout -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- Left Control Panel (4 Cols): Company Base & 3 Project Parameters -->
+            <div class="lg:col-span-4 space-y-5">
+
+                <!-- 1. Company Financial Base -->
+                <div class="glass-card p-5 shadow-sm">
+                    <h2 class="text-sm font-extrabold text-slate-900 flex items-center justify-between pb-3 mb-4 border-b border-slate-100">
+                        <span><i class="fa-solid fa-building-columns text-slate-700 mr-2"></i>기초 재무 및 원가 구조 (분기 기준)</span>
+                        <span class="text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded font-semibold">무부채 기업</span>
+                    </h2>
+
+                    <div class="space-y-4 text-xs">
+                        <!-- Ending Cash / Liquid Assets -->
+                        <div class="bg-amber-50/70 p-3 rounded-xl border border-amber-200">
+                            <div class="flex justify-between font-bold mb-1">
+                                <label class="text-amber-950">기말현금 (당좌자산 추정)</label>
+                                <span class="text-amber-700 font-extrabold" id="val-cash">720 억 원</span>
+                            </div>
+                            <input type="range" id="input-cash" min="700" max="1500" step="10" value="720" oninput="recalculateAll()" class="w-full">
+                            <div class="flex justify-between text-[11px] text-amber-800 mt-1">
+                                <span>부품선물 최대 입찰한도(60%):</span>
+                                <strong id="val-max-bid-limit">432 억 원</strong>
+                            </div>
+                        </div>
+
+                        <!-- Quarterly Material Cost (for 부품선물 10% 절감) -->
+                        <div>
+                            <div class="flex justify-between font-semibold mb-1">
+                                <label class="text-slate-700">분기 직접 재료비 (부품선물 대상)</label>
+                                <span class="font-bold text-slate-900" id="val-material-cost">800 억 원</span>
+                            </div>
+                            <input type="range" id="input-material-cost" min="300" max="1500" step="20" value="800" oninput="recalculateAll()" class="w-full">
+                            <span class="text-[10px] text-slate-400 block mt-0.5">부품선물 성공 시 재료비 10% 즉시 절감 (<strong id="sub-mat-save" class="text-amber-600">80억/분기</strong>)</span>
+                        </div>
+
+                        <!-- Quarterly Logistics Cost (for SCM 20% 절감) -->
+                        <div>
+                            <div class="flex justify-between font-semibold mb-1">
+                                <label class="text-slate-700">분기 물류비 (SCM 대상)</label>
+                                <span class="font-bold text-slate-900" id="val-logistics-cost">120 억 원</span>
+                            </div>
+                            <input type="range" id="input-logistics-cost" min="30" max="300" step="10" value="120" oninput="recalculateAll()" class="w-full">
+                            <span class="text-[10px] text-slate-400 block mt-0.5">SCM 성공 시 물류비 20% 즉시 절감 (<strong id="sub-log-save" class="text-emerald-600">24억/분기</strong>)</span>
+                        </div>
+
+                        <!-- BS & IS Inputs for Financial Ratios -->
+                        <div class="pt-3 border-t border-slate-100 space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-extrabold text-indigo-900"><i class="fa-solid fa-scale-balanced text-indigo-600 mr-1"></i>재무비율 산출용 BS · IS 기초 입력 (억 원)</span>
+                            </div>
+
+                            <!-- IS Inputs -->
+                            <div class="grid grid-cols-2 gap-2 bg-slate-50 p-2.5 rounded-xl border border-slate-200/80">
+                                <div>
+                                    <label class="text-[10px] font-semibold text-slate-500 block">전기 매출액</label>
+                                    <input type="number" id="input-prev-sales" value="2600" min="100" step="50" oninput="recalculateAll()" class="w-full mt-0.5 bg-white border border-slate-200 rounded-lg px-2 py-1 font-bold text-slate-800 text-xs">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-semibold text-slate-500 block">당기 매출액 (투자전)</label>
+                                    <input type="number" id="input-curr-sales" value="2797" min="100" step="50" oninput="recalculateAll()" class="w-full mt-0.5 bg-white border border-slate-200 rounded-lg px-2 py-1 font-bold text-slate-800 text-xs">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-semibold text-slate-500 block">전기 영업이익</label>
+                                    <input type="number" id="input-prev-op" value="400" min="0" step="10" oninput="recalculateAll()" class="w-full mt-0.5 bg-white border border-slate-200 rounded-lg px-2 py-1 font-bold text-slate-800 text-xs">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-semibold text-slate-500 block">기타 제조원가 (재료비외)</label>
+                                    <input type="number" id="input-other-cogs" value="400" min="0" step="20" oninput="recalculateAll()" class="w-full mt-0.5 bg-white border border-slate-200 rounded-lg px-2 py-1 font-bold text-slate-800 text-xs">
+                                </div>
+                                <div class="col-span-2">
+                                    <label class="text-[10px] font-semibold text-slate-500 block">기타 판관비 (물류비외)</label>
+                                    <input type="number" id="input-other-sga" value="885" min="0" step="20" oninput="recalculateAll()" class="w-full mt-0.5 bg-white border border-slate-200 rounded-lg px-2 py-1 font-bold text-slate-800 text-xs">
+                                </div>
+                            </div>
+
+                            <!-- BS Inputs -->
+                            <div class="grid grid-cols-2 gap-2 bg-indigo-50/50 p-2.5 rounded-xl border border-indigo-100">
+                                <div>
+                                    <label class="text-[10px] font-semibold text-indigo-900 block">재고자산 (유동자산용)</label>
+                                    <input type="number" id="input-inventory" value="130" min="0" step="10" oninput="recalculateAll()" class="w-full mt-0.5 bg-white border border-indigo-200 rounded-lg px-2 py-1 font-bold text-slate-800 text-xs">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-semibold text-indigo-900 block">유동부채</label>
+                                    <input type="number" id="input-curr-liab" value="150" min="0" step="10" oninput="recalculateAll()" class="w-full mt-0.5 bg-white border border-indigo-200 rounded-lg px-2 py-1 font-bold text-slate-800 text-xs">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-semibold text-indigo-900 block">비유동부채</label>
+                                    <input type="number" id="input-noncurr-liab" value="0" min="0" step="10" oninput="recalculateAll()" class="w-full mt-0.5 bg-white border border-indigo-200 rounded-lg px-2 py-1 font-bold text-slate-800 text-xs">
+                                </div>
+                                <div>
+                                    <label class="text-[10px] font-semibold text-indigo-900 block">자기자본 총계</label>
+                                    <input type="number" id="input-equity" value="1500" min="100" step="50" oninput="recalculateAll()" class="w-full mt-0.5 bg-white border border-indigo-200 rounded-lg px-2 py-1 font-bold text-slate-800 text-xs">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Horizon & WACC & Tax -->
+                        <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100">
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-500 block mb-1">효익 기간(분기)</label>
+                                <select id="input-quarters" onchange="recalculateAll()" class="w-full bg-slate-50 border border-slate-200 rounded-lg p-1.5 font-bold text-slate-800 text-xs">
+                                    <option value="4">4분기 (1년)</option>
+                                    <option value="8" selected>8분기 (2년)</option>
+                                    <option value="12">12분기 (3년)</option>
+                                    <option value="16">16분기 (4년)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-500 block mb-1">연 WACC (%)</label>
+                                <select id="input-wacc" onchange="recalculateAll()" class="w-full bg-slate-50 border border-slate-200 rounded-lg p-1.5 font-bold text-slate-800 text-xs">
+                                    <option value="8.0">8.0%</option>
+                                    <option value="8.5" selected>8.5%</option>
+                                    <option value="10.0">10.0%</option>
+                                    <option value="12.0">12.0%</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="text-[10px] font-bold text-slate-500 block mb-1">법인세율 (%)</label>
+                                <select id="input-tax" onchange="recalculateAll()" class="w-full bg-slate-50 border border-slate-200 rounded-lg p-1.5 font-bold text-slate-800 text-xs">
+                                    <option value="0">0%</option>
+                                    <option value="10">10%</option>
+                                    <option value="20" selected>20%</option>
+                                    <option value="25">25%</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Project Specific Parameters -->
+                <div class="glass-card p-5 shadow-sm space-y-4">
+                    <h2 class="text-sm font-extrabold text-slate-900 pb-2 border-b border-slate-100">
+                        <i class="fa-solid fa-sliders text-blue-600 mr-2"></i>전략투자 3개 안건 세부 변수
+                    </h2>
+
+                    <!-- Project 1: Tech B -->
+                    <div class="p-3.5 rounded-xl bg-blue-50/60 border border-blue-100 space-y-2 text-xs">
+                        <div class="flex justify-between items-center">
+                            <span class="font-extrabold text-blue-950">① 신기술 B 도입 (고정 150억)</span>
+                            <span class="text-[10px] bg-blue-600 text-white px-2 py-0.5 rounded-full font-bold">성공률 100%</span>
+                        </div>
+                        <p class="text-[11px] text-blue-800">모델 1등급↑(80%) + 2등급↑(20%) → <strong>기대 1.2등급 상승</strong></p>
+                        <div>
+                            <div class="flex justify-between font-semibold mb-1">
+                                <label class="text-blue-900">모델 1등급 상승당 분기 추가매출</label>
+                                <span class="font-extrabold text-blue-700" id="val-tech-sales">100 억 원</span>
+                            </div>
+                            <input type="range" id="input-tech-sales" min="0" max="300" step="10" value="100" oninput="recalculateAll()" class="w-full">
+                        </div>
+                        <div>
+                            <div class="flex justify-between font-semibold mb-1">
+                                <label class="text-blue-900">모델 1등급 상승당 분기 추가이익</label>
+                                <span class="font-extrabold text-blue-700" id="val-tech-gain">50 억 원</span>
+                            </div>
+                            <input type="range" id="input-tech-gain" min="10" max="150" step="5" value="50" oninput="recalculateAll()" class="w-full">
+                            <span class="text-[10px] text-blue-700 block">기대 분기 매출 <strong id="sub-tech-sales-ev">+120.0억</strong> / 세전이익 <strong id="sub-tech-ev">+60.0억</strong></span>
+                        </div>
+                    </div>
+
+                    <!-- Project 3: SCM -->
+                    <div class="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-100 space-y-1.5 text-xs">
+                        <div class="flex justify-between items-center">
+                            <span class="font-extrabold text-emerald-950">② SCM 시스템 도입 (고정 20억)</span>
+                            <span class="text-[10px] bg-emerald-600 text-white px-2 py-0.5 rounded-full font-bold">성공 80% / 실패 20%</span>
+                        </div>
+                        <p class="text-[11px] text-emerald-800">성공 시 물류비 20% 즉시 절감 / 실패 시 20억 기타비용 손실</p>
+                    </div>
+
+                    <!-- Project 5: Parts Futures Bidding -->
+                    <div class="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200 space-y-2.5 text-xs">
+                        <div class="flex justify-between items-center">
+                            <span class="font-extrabold text-amber-950">③ 부품 선물투자 입찰 (CFO)</span>
+                            <span class="text-[10px] bg-amber-600 text-white px-2 py-0.5 rounded-full font-bold">패찰시 10% 손실</span>
+                        </div>
+                        
+                        <div>
+                            <div class="flex justify-between font-bold mb-1">
+                                <label class="text-amber-950">제시 입찰 금액 (최소 40억 ~ 60%한도)</label>
+                                <span class="font-extrabold text-amber-700 text-sm" id="val-bid-amount">250 억 원</span>
+                            </div>
+                            <input type="range" id="input-bid-amount" min="40" max="432" step="10" value="250" oninput="recalculateAll()" class="w-full">
+                            <div class="flex justify-between text-[10px] text-amber-800 mt-0.5">
+                                <span>패찰 시 페널티(10%): <strong id="sub-bid-penalty" class="text-rose-600">-25.0억 원</strong></span>
+                                <span>환불액(90%): <strong id="sub-bid-refund">225.0억 원</strong></span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex justify-between font-semibold mb-1">
+                                <label class="text-amber-900">예상 낙찰 성공 확률 (경쟁 고려)</label>
+                                <span class="font-bold text-amber-700" id="val-win-prob">70 %</span>
+                            </div>
+                            <input type="range" id="input-win-prob" min="10" max="100" step="5" value="70" oninput="recalculateAll()" class="w-full">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Analytics Dashboard (8 Cols) -->
+            <div class="lg:col-span-8 space-y-6">
+
+                <!-- Top Portfolio Summary KPI Cards -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    <div class="glass-card p-4 shadow-sm border-l-4 border-l-blue-600">
+                        <span class="text-[11px] font-bold text-slate-500 block">통합 기대 NPV (EV)</span>
+                        <span class="text-xl sm:text-2xl font-black text-blue-600 mt-1 block" id="kpi-total-npv">+542.4억</span>
+                        <span class="text-[10px] text-slate-400 mt-1 block" id="kpi-total-npv-sub">전액 낙찰시 +689.2억</span>
+                    </div>
+
+                    <div class="glass-card p-4 shadow-sm border-l-4 border-l-emerald-600">
+                        <span class="text-[11px] font-bold text-slate-500 block">통합 연간 기대 IRR</span>
+                        <span class="text-xl sm:text-2xl font-black text-emerald-600 mt-1 block" id="kpi-total-irr">148.5%</span>
+                        <span class="text-[10px] text-slate-400 mt-1 block" id="kpi-total-irr-sub">분기 IRR 25.6%</span>
+                    </div>
+
+                    <div class="glass-card p-4 shadow-sm border-l-4 border-l-amber-500">
+                        <span class="text-[11px] font-bold text-slate-500 block">총 투입 현금 & 잔여 현금</span>
+                        <span class="text-xl sm:text-2xl font-black text-slate-800 mt-1 block" id="kpi-total-capex">420억 원</span>
+                        <span class="text-[10px] text-emerald-600 font-semibold mt-1 block" id="kpi-rem-cash">투입 후 잔액 300억 여유</span>
+                    </div>
+
+                    <div class="glass-card p-4 shadow-sm border-l-4 border-l-indigo-600">
+                        <span class="text-[11px] font-bold text-slate-500 block">포트폴리오 수익성지수(PI)</span>
+                        <span class="text-xl sm:text-2xl font-black text-indigo-600 mt-1 block" id="kpi-total-pi">2.29 배</span>
+                        <span class="text-[10px] text-slate-400 mt-1 block" id="kpi-payback-est">평균 회수 3.1분기</span>
+                    </div>
+                </div>
+
+                <!-- Individual Project Breakdown Cards (3 Cards) -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <!-- Card 1: Tech B -->
+                    <div class="glass-card p-4 shadow-sm flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="text-xs font-extrabold text-blue-700 bg-blue-50 px-2 py-0.5 rounded">① 신기술 B (CEO)</span>
+                                <span class="text-xs font-bold text-slate-500">투자 150억</span>
+                            </div>
+                            <div class="my-2">
+                                <div class="text-[11px] text-slate-400">기대 순현재가치 (NPV)</div>
+                                <div class="text-xl font-black text-slate-900" id="card-tech-npv">+238.5억 원</div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-2.5 rounded-lg mt-2">
+                                <div>
+                                    <span class="text-[10px] text-slate-400 block">연간 IRR</span>
+                                    <strong class="text-blue-600" id="card-tech-irr">172.4%</strong>
+                                </div>
+                                <div>
+                                    <span class="text-[10px] text-slate-400 block">회수기간</span>
+                                    <strong class="text-slate-800" id="card-tech-pp">2.9 분기</strong>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-3 pt-2.5 border-t border-slate-100 text-[11px]">
+                            <span class="text-slate-500 block">BEP 최소 등급당 이익:</span>
+                            <strong class="text-slate-800" id="card-tech-bep">분기 18.2억 원 이상</strong>
+                        </div>
+                    </div>
+
+                    <!-- Card 2: SCM -->
+                    <div class="glass-card p-4 shadow-sm flex flex-col justify-between">
+                        <div>
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="text-xs font-extrabold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">② SCM 도입 (COO)</span>
+                                <span class="text-xs font-bold text-slate-500">투자 20억</span>
+                            </div>
+                            <div class="my-2">
+                                <div class="text-[11px] text-slate-400">확률가중 기대 NPV (80%)</div>
+                                <div class="text-xl font-black text-slate-900" id="card-scm-npv">+98.2억 원</div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-2.5 rounded-lg mt-2">
+                                <div>
+                                    <span class="text-[10px] text-slate-400 block">성공시 IRR</span>
+                                    <strong class="text-emerald-600" id="card-scm-irr">980.5%</strong>
+                                </div>
+                                <div>
+                                    <span class="text-[10px] text-slate-400 block">성공시 회수</span>
+                                    <strong class="text-slate-800" id="card-scm-pp">1.0 분기</strong>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-3 pt-2.5 border-t border-slate-100 text-[11px]">
+                            <span class="text-slate-500 block">BEP 최소 분기 물류비:</span>
+                            <strong class="text-emerald-700" id="card-scm-bep">분기 19.5억 원 이상</strong>
+                        </div>
+                    </div>
+
+                    <!-- Card 3: Parts Futures -->
+                    <div class="glass-card p-4 shadow-sm flex flex-col justify-between border-2 border-amber-200/80">
+                        <div>
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="text-xs font-extrabold text-amber-800 bg-amber-100 px-2 py-0.5 rounded">③ 부품 선물입찰 (CFO)</span>
+                                <span class="text-xs font-bold text-amber-700" id="card-bid-badge">입찰 250억</span>
+                            </div>
+                            <div class="my-2">
+                                <div class="text-[11px] text-slate-400">입찰 기대 NPV (패찰 10% 반영)</div>
+                                <div class="text-xl font-black text-slate-900" id="card-bid-npv">+205.7억 원</div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 text-xs bg-amber-50/60 p-2.5 rounded-lg mt-2">
+                                <div>
+                                    <span class="text-[10px] text-slate-500 block">낙찰시 IRR</span>
+                                    <strong class="text-amber-700" id="card-bid-irr">118.2%</strong>
+                                </div>
+                                <div>
+                                    <span class="text-[10px] text-slate-500 block">낙찰시 회수</span>
+                                    <strong class="text-slate-800" id="card-bid-pp">3.6 분기</strong>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-3 pt-2.5 border-t border-slate-100 text-[11px]">
+                            <span class="text-slate-500 block">BEP 최대 흑자 입찰한도:</span>
+                            <strong class="text-rose-600" id="card-bid-bep">최대 498억 원 이하</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Comprehensive Financial Ratios Section (안정성 · 수익성 · 성장성) -->
+                <div class="glass-card p-5 shadow-sm space-y-4">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 pb-3 border-b border-slate-100">
+                        <div>
+                            <h3 class="font-extrabold text-slate-900 text-sm flex items-center gap-2">
+                                <i class="fa-solid fa-chart-pie text-indigo-600"></i>
+                                <span>전략투자 집행 전·후 핵심 재무비율 분석 (안정성 · 수익성 · 성장성)</span>
+                            </h3>
+                            <p class="text-[11px] text-slate-400 mt-0.5">전액 자체 현금 조달 및 기대 원가절감·매출증대(당기 반영) 기준 자동 산출</p>
+                        </div>
+                        <span class="text-[11px] bg-indigo-50 text-indigo-700 px-2.5 py-1 rounded-lg font-bold border border-indigo-100" id="ratio-health-badge">재무건전성 최상 (무차입 기조)</span>
+                    </div>
+
+                    <!-- 3 Categories Grid -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+                        <!-- 1. Stability / Liquidity Ratios -->
+                        <div class="bg-slate-50/90 p-3.5 rounded-xl border border-slate-200/80 space-y-2.5">
+                            <div class="font-extrabold text-slate-800 flex items-center justify-between border-b border-slate-200 pb-1.5">
+                                <span><i class="fa-solid fa-shield-halved text-sky-600 mr-1.5"></i>1. 안정성 비율</span>
+                                <span class="text-[10px] text-slate-400 font-normal">현금유출 반영</span>
+                            </div>
+                            <div class="space-y-2">
+                                <div class="flex justify-between items-center">
+                                    <div>
+                                        <span class="font-bold text-slate-700 block">유동비율</span>
+                                        <span class="text-[10px] text-slate-400">유동자산 ÷ 유동부채</span>
+                                    </div>
+                                    <div class="text-right">
+                                        <span class="text-[11px] text-slate-400 line-through mr-1" id="ratio-curr-before">566.7%</span>
+                                        <strong class="text-sky-700 text-sm" id="ratio-curr-after">384.0%</strong>
+                                    </div>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <div>
+                                        <span class="font-bold text-slate-700 block">당좌비율</span>
+                                        <span class="text-[10px] text-slate-400">당좌자산 ÷ 유동부채</span>
+                                    </div>
+                                    <div class="text-right">
+                                        <span class="text-[11px] text-slate-400 line-through mr-1" id="ratio-quick-before">480.0%</span>
+                                        <strong class="text-sky-700 text-sm" id="ratio-quick-after">297.3%</strong>
+                                    </div>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <div>
+                                        <span class="font-bold text-slate-700 block">부채비율</span>
+                                        <span class="text-[10px] text-slate-400">총부채 ÷ 자기자본</span>
+                                    </div>
+                                    <div class="text-right">
+                                        <span class="text-[11px] text-slate-400 line-through mr-1" id="ratio-debt-before">10.0%</span>
+                                        <strong class="text-emerald-600 text-sm" id="ratio-debt-after">9.3%</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 2. Profitability Ratios -->
+                        <div class="bg-emerald-50/50 p-3.5 rounded-xl border border-emerald-200/80 space-y-2.5">
+                            <div class="font-extrabold text-emerald-950 flex items-center justify-between border-b border-emerald-200/80 pb-1.5">
+                                <span><i class="fa-solid fa-sack-dollar text-emerald-600 mr-1.5"></i>2. 수익성 비율</span>
+                                <span class="text-[10px] text-emerald-700 font-normal">원가·물류 절감</span>
+                            </div>
+                            <div class="space-y-2">
+                                <div class="flex justify-between items-center">
+                                    <div>
+                                        <span class="font-bold text-slate-800 block">매출총이익률</span>
+                                        <span class="text-[10px] text-slate-500">매출총이익 ÷ 매출액</span>
+                                    </div>
+                                    <div class="text-right">
+                                        <span class="text-[11px] text-slate-400 mr-1" id="ratio-gpm-before">57.1%</span>
+                                        <span class="text-slate-400 text-[10px]">→</span>
+                                        <strong class="text-emerald-700 text-sm ml-1" id="ratio-gpm-after">60.8%</strong>
+                                    </div>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <div>
+                                        <span class="font-bold text-slate-800 block">영업이익률</span>
+                                        <span class="text-[10px] text-slate-500">영업이익 ÷ 매출액</span>
+                                    </div>
+                                    <div class="text-right">
+                                        <span class="text-[11px] text-slate-400 mr-1" id="ratio-opm-before">21.2%</span>
+                                        <span class="text-slate-400 text-[10px]">→</span>
+                                        <strong class="text-emerald-700 text-sm ml-1" id="ratio-opm-after">24.9%</strong>
+                                    </div>
+                                </div>
+                                <div class="pt-1 border-t border-emerald-200/60 flex justify-between items-center text-[11px]">
+                                    <span class="text-emerald-800 font-medium">영업이익률 개선폭:</span>
+                                    <strong class="text-emerald-700" id="ratio-opm-diff">+3.7%p 상승</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3. Growth Ratios -->
+                        <div class="bg-blue-50/50 p-3.5 rounded-xl border border-blue-200/80 space-y-2.5">
+                            <div class="font-extrabold text-blue-950 flex items-center justify-between border-b border-blue-200/80 pb-1.5">
+                                <span><i class="fa-solid fa-arrow-trend-up text-blue-600 mr-1.5"></i>3. 성장성 비율</span>
+                                <span class="text-[10px] text-blue-700 font-normal">전기 실적 대비</span>
+                            </div>
+                            <div class="space-y-2">
+                                <div class="flex justify-between items-center">
+                                    <div>
+                                        <span class="font-bold text-slate-800 block">매출액증가율</span>
+                                        <span class="text-[10px] text-slate-500">(당기-전기) ÷ 전기매출</span>
+                                    </div>
+                                    <div class="text-right">
+                                        <span class="text-[11px] text-slate-400 mr-1" id="ratio-sales-g-before">+7.6%</span>
+                                        <span class="text-slate-400 text-[10px]">→</span>
+                                        <strong class="text-blue-700 text-sm ml-1" id="ratio-sales-g-after">+12.2%</strong>
+                                    </div>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <div>
+                                        <span class="font-bold text-slate-800 block">영업이익증가율</span>
+                                        <span class="text-[10px] text-slate-500">(당기-전기) ÷ 전기영업익</span>
+                                    </div>
+                                    <div class="text-right">
+                                        <span class="text-[11px] text-slate-400 mr-1" id="ratio-op-g-before">+48.0%</span>
+                                        <span class="text-slate-400 text-[10px]">→</span>
+                                        <strong class="text-blue-700 text-sm ml-1" id="ratio-op-g-after">+81.8%</strong>
+                                    </div>
+                                </div>
+                                <div class="pt-1 border-t border-blue-200/60 flex justify-between items-center text-[11px]">
+                                    <span class="text-blue-800 font-medium">영업이익 증가 레버리지:</span>
+                                    <strong class="text-blue-700" id="ratio-op-g-diff">+33.8%p 도약</strong>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Detailed Financial Ratio Derivation Table -->
+                    <div class="overflow-x-auto pt-1">
+                        <table class="w-full text-xs text-right border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-600 border-y border-slate-200">
+                                    <th class="py-2 px-3 text-left">구분</th>
+                                    <th class="py-2 px-3 text-left">재무비율 지표</th>
+                                    <th class="py-2 px-3 text-left">산출 공식</th>
+                                    <th class="py-2 px-3">투자 전 (Base)</th>
+                                    <th class="py-2 px-3">투자 후 (기대반영)</th>
+                                    <th class="py-2 px-3">변동폭 / 판정</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100" id="financial-ratios-table">
+                                <!-- Populated via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Interactive Chart Tabs -->
+                <div class="glass-card p-5 shadow-sm">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 mb-4 pb-3 border-b border-slate-100">
+                        <div>
+                            <h3 class="font-extrabold text-slate-900 text-sm">전략투자 시나리오 · BEP 입찰 한계선 · 재무비율 시각화</h3>
+                            <p class="text-xs text-slate-400" id="chart-subtitle">시나리오별 누적 NPV 궤적 (최선 vs 확률 기댓값 vs 최악)</p>
+                        </div>
+                        <div class="flex flex-wrap gap-1.5 bg-slate-100 p-1 rounded-xl text-xs font-bold">
+                            <button onclick="switchChartTab('scenario')" id="tab-scenario" class="px-3 py-1.5 rounded-lg transition tab-active">누적 NPV 시나리오</button>
+                            <button onclick="switchChartTab('ratios')" id="tab-ratios" class="px-3 py-1.5 rounded-lg transition tab-inactive">재무비율 전후 비교</button>
+                            <button onclick="switchChartTab('bidding')" id="tab-bidding" class="px-3 py-1.5 rounded-lg transition tab-inactive">부품선물 입찰 BEP</button>
+                            <button onclick="switchChartTab('compare')" id="tab-compare" class="px-3 py-1.5 rounded-lg transition tab-inactive">안건별 NPV·PI 비교</button>
+                        </div>
+                    </div>
+                    <div class="h-72 w-full">
+                        <canvas id="mainChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Detailed FCF Schedule & Strategic Bidding Guide -->
+                <div class="glass-card p-5 shadow-sm space-y-4">
+                    <div class="flex justify-between items-center">
+                        <h3 class="font-extrabold text-slate-900 text-sm">
+                            <i class="fa-solid fa-table-list text-blue-600 mr-1.5"></i>분기별 통합 기대 현금흐름(FCF) 스케줄 및 입찰 전략 제언
+                        </h3>
+                        <span class="text-[11px] text-slate-400">단위: 억 원 (세후 기준)</span>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-right border-collapse">
+                            <thead>
+                                <tr class="bg-slate-100 text-slate-600 border-y border-slate-200">
+                                    <th class="py-2 px-3 text-left">구분</th>
+                                    <th class="py-2 px-3">초기투자 ($t=0$)</th>
+                                    <th class="py-2 px-3">분기 세전효익</th>
+                                    <th class="py-2 px-3">감가상각 Tax Shield</th>
+                                    <th class="py-2 px-3">분기 기대 FCF</th>
+                                    <th class="py-2 px-3">기대 NPV</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100" id="fcf-summary-table">
+                                <!-- Populated via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- CFO Bidding Strategy Box -->
+                    <div class="bg-slate-900 text-slate-200 p-4 rounded-xl text-xs leading-relaxed space-y-1.5">
+                        <div class="font-bold text-amber-400 flex items-center gap-1.5">
+                            <i class="fa-solid fa-lightbulb"></i>
+                            <span>Biz_MBA 실전 입찰 핵심 가이드 (기말현금 700억+ 활용 전략)</span>
+                        </div>
+                        <p id="strategy-advice-text">
+                            현재 부품 선물투자는 패찰 시 입찰금의 10%만 비용 처리되므로 리스크 대비 기대수익이 매우 높습니다.
+                        </p>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Custom Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white text-xs px-4 py-3 rounded-xl shadow-2xl transition-all duration-300 opacity-0 translate-y-4 pointer-events-none flex items-center gap-2 z-50 border border-slate-700">
+        <i class="fa-solid fa-circle-check text-emerald-400 text-base"></i>
+        <span>전략투자 포트폴리오 분석 결과가 클립보드에 복사되었습니다!</span>
+    </div>
+
+    <script>
+        let currentChartTab = 'scenario';
+        let chartInstance = null;
+        let cachedData = {};
+
+        // Helper: NPV calculation for periodic cashflows
+        function calcNPV(quarterlyRate, cfs) {
+            return cfs.reduce((sum, cf, t) => sum + cf / Math.pow(1 + quarterlyRate, t), 0);
+        }
+
+        // Helper: Quarterly IRR calculation via bisection
+        function calcQuarterlyIRR(cfs) {
+            if (cfs[0] >= 0) return 0;
+            const totalInflow = cfs.slice(1).reduce((a, b) => a + b, 0);
+            if (totalInflow <= 0) return -1;
+
+            let low = -0.95, high = 5.0;
+            for (let i = 0; i < 100; i++) {
+                const mid = (low + high) / 2;
+                const npv = calcNPV(mid, cfs);
+                if (Math.abs(npv) < 1e-5) return mid;
+                if (npv > 0) low = mid;
+                else high = mid;
+            }
+            return (low + high) / 2;
+        }
+
+        function switchChartTab(tab) {
+            currentChartTab = tab;
+            ['scenario', 'ratios', 'bidding', 'compare'].forEach(t => {
+                const btn = document.getElementById('tab-' + t);
+                btn.className = (t === tab)
+                    ? 'px-3 py-1.5 rounded-lg transition tab-active'
+                    : 'px-3 py-1.5 rounded-lg transition tab-inactive';
+            });
+            renderChart();
+        }
+
+        function recalculateAll() {
+            // 1. Read Inputs
+            const cash = parseFloat(document.getElementById('input-cash').value);
+            const maxBidLimit = Math.floor(cash * 0.6); // 당좌자산의 60% 이하
+            
+            const bidSlider = document.getElementById('input-bid-amount');
+            bidSlider.max = maxBidLimit;
+            if (parseFloat(bidSlider.value) > maxBidLimit) {
+                bidSlider.value = maxBidLimit;
+            }
+            const bidAmount = parseFloat(bidSlider.value);
+
+            const materialCost = parseFloat(document.getElementById('input-material-cost').value);
+            const logisticsCost = parseFloat(document.getElementById('input-logistics-cost').value);
+            const quarters = parseInt(document.getElementById('input-quarters').value);
+            const annualWacc = parseFloat(document.getElementById('input-wacc').value) / 100;
+            const taxRate = parseFloat(document.getElementById('input-tax').value) / 100;
+
+            const techSalesPerGrade = parseFloat(document.getElementById('input-tech-sales').value) || 0;
+            const techGainPerGrade = parseFloat(document.getElementById('input-tech-gain').value);
+            const winProb = parseFloat(document.getElementById('input-win-prob').value) / 100;
+
+            // BS & IS Inputs for Financial Ratios
+            const prevSales = Math.max(1, parseFloat(document.getElementById('input-prev-sales').value) || 2600);
+            const currSalesBase = Math.max(1, parseFloat(document.getElementById('input-curr-sales').value) || 2797);
+            const prevOp = parseFloat(document.getElementById('input-prev-op').value) || 0;
+            const otherCogs = Math.max(0, parseFloat(document.getElementById('input-other-cogs').value) || 0);
+            const otherSga = Math.max(0, parseFloat(document.getElementById('input-other-sga').value) || 0);
+
+            const inventory = Math.max(0, parseFloat(document.getElementById('input-inventory').value) || 0);
+            const currLiab = Math.max(0, parseFloat(document.getElementById('input-curr-liab').value) || 0);
+            const nonCurrLiab = Math.max(0, parseFloat(document.getElementById('input-noncurr-liab').value) || 0);
+            const equityBase = Math.max(1, parseFloat(document.getElementById('input-equity').value) || 1500);
+
+            // Quarterly WACC conversion: (1 + WACC)^(1/4) - 1
+            const qWacc = Math.pow(1 + annualWacc, 0.25) - 1;
+            // Present Value of Annuity factor for `quarters`
+            const pva = (1 - Math.pow(1 + qWacc, -quarters)) / qWacc;
+
+            // Update Input Display Labels
+            document.getElementById('header-cash-display').innerText = `${cash.toLocaleString()}억 원 (무부채)`;
+            document.getElementById('val-cash').innerText = `${cash.toLocaleString()} 억 원`;
+            document.getElementById('val-max-bid-limit').innerText = `${maxBidLimit.toLocaleString()} 억 원`;
+            document.getElementById('val-material-cost').innerText = `${materialCost.toLocaleString()} 억 원`;
+            document.getElementById('sub-mat-save').innerText = `${(materialCost * 0.1).toFixed(1)}억/분기`;
+            document.getElementById('val-logistics-cost').innerText = `${logisticsCost.toLocaleString()} 억 원`;
+            document.getElementById('sub-log-save').innerText = `${(logisticsCost * 0.2).toFixed(1)}억/분기`;
+
+            document.getElementById('val-tech-sales').innerText = `${techSalesPerGrade} 억 원`;
+            document.getElementById('val-tech-gain').innerText = `${techGainPerGrade} 억 원`;
+            document.getElementById('val-bid-amount').innerText = `${bidAmount.toLocaleString()} 억 원`;
+            document.getElementById('sub-bid-penalty').innerText = `-${(bidAmount * 0.1).toFixed(1)}억 원`;
+            document.getElementById('sub-bid-refund').innerText = `${(bidAmount * 0.9).toFixed(1)}억 원`;
+            document.getElementById('val-win-prob').innerText = `${Math.round(winProb * 100)} %`;
+
+            // ==========================================================
+            // PROJECT 1: 신기술 B 도입 (150억, 1등급 80% + 2등급 20% = 1.2등급 기댓값)
+            // ==========================================================
+            const techCapex = 150;
+            const techExpectedGrades = 1 * 0.8 + 2 * 0.2; // 1.2
+            const techSalesQ = techExpectedGrades * techSalesPerGrade;
+            const techPreTaxQ = techExpectedGrades * techGainPerGrade;
+            document.getElementById('sub-tech-sales-ev').innerText = `+${techSalesQ.toFixed(1)}억`;
+            document.getElementById('sub-tech-ev').innerText = `+${techPreTaxQ.toFixed(1)}억`;
+
+            const techDepQ = techCapex / quarters;
+            const techFcfQ = (techPreTaxQ - techDepQ) * (1 - taxRate) + techDepQ;
+            const techCfs = [-techCapex, ...Array(quarters).fill(techFcfQ)];
+            const techNpv = calcNPV(qWacc, techCfs);
+            const techQIrr = calcQuarterlyIRR(techCfs);
+            const techAnnualIrr = techQIrr > -0.9 ? (Math.pow(1 + techQIrr, 4) - 1) * 100 : -100;
+            const techPP = techFcfQ > 0 ? (techCapex / techFcfQ) : Infinity;
+
+            // BEP for Tech B: Minimum quarterly profit per grade so NPV >= 0
+            const requiredTechFcfQ = techCapex / pva;
+            const requiredTechPreTaxQ = Math.max(0, (requiredTechFcfQ - techDepQ * taxRate) / (1 - taxRate));
+            const techBepGainPerGrade = requiredTechPreTaxQ / techExpectedGrades;
+
+            // ==========================================================
+            // PROJECT 2: SCM 시스템 도입 (20억, 성공 80% 물류비 20% 절감 / 실패 20% -20억 손실)
+            // ==========================================================
+            const scmCapex = 20;
+            const scmProbWin = 0.8;
+            const scmProbLose = 0.2;
+            const scmPreTaxQWin = logisticsCost * 0.20;
+            const scmDepQ = scmCapex / quarters;
+            const scmFcfQWin = (scmPreTaxQWin - scmDepQ) * (1 - taxRate) + scmDepQ;
+            const scmCfsWin = [-scmCapex, ...Array(quarters).fill(scmFcfQWin)];
+            const scmNpvWin = calcNPV(qWacc, scmCfsWin);
+
+            // If SCM fails: 20억 기타비용 손실 (세후 손실 = 20 * (1 - taxRate))
+            const scmNpvLose = -scmCapex * (1 - taxRate);
+            const scmExpectedNpv = scmProbWin * scmNpvWin + scmProbLose * scmNpvLose;
+            const scmQIrrWin = calcQuarterlyIRR(scmCfsWin);
+            const scmAnnualIrrWin = scmQIrrWin > -0.9 ? (Math.pow(1 + scmQIrrWin, 4) - 1) * 100 : -100;
+            const scmPPWin = scmFcfQWin > 0 ? (scmCapex / scmFcfQWin) : Infinity;
+
+            // BEP for SCM: Minimum Quarterly Logistics Cost so Expected NPV >= 0
+            // 0.8 * [ (0.2*L*(1-t) + (20/Q)*t)*pva - 20 ] + 0.2 * [ -20*(1-t) ] = 0
+            const targetScmWinNpv = (-scmProbLose * scmNpvLose) / scmProbWin;
+            const reqScmFcfQ = (targetScmWinNpv + scmCapex) / pva;
+            const reqScmPreTaxQ = Math.max(0, (reqScmFcfQ - scmDepQ * taxRate) / (1 - taxRate));
+            const scmBepLogistics = reqScmPreTaxQ / 0.20;
+
+            // ==========================================================
+            // PROJECT 3: 부품 선물투자 입찰 (입찰금 B, 낙찰시 재료비 10% 절감 / 패찰시 0.1*B 손실)
+            // ==========================================================
+            const bidPreTaxQWin = materialCost * 0.10;
+            const bidDepQ = bidAmount / quarters;
+            const bidFcfQWin = (bidPreTaxQWin - bidDepQ) * (1 - taxRate) + bidDepQ;
+            const bidCfsWin = [-bidAmount, ...Array(quarters).fill(bidFcfQWin)];
+            const bidNpvWin = calcNPV(qWacc, bidCfsWin);
+
+            // If Bidding fails: 10% of bidAmount becomes 기타비용 (after tax loss = 0.1 * B * (1 - taxRate))
+            const bidNpvLose = -(bidAmount * 0.10) * (1 - taxRate);
+            const bidExpectedNpv = winProb * bidNpvWin + (1 - winProb) * bidNpvLose;
+
+            const bidQIrrWin = calcQuarterlyIRR(bidCfsWin);
+            const bidAnnualIrrWin = bidQIrrWin > -0.9 ? (Math.pow(1 + bidQIrrWin, 4) - 1) * 100 : -100;
+            const bidPPWin = bidFcfQWin > 0 ? (bidAmount / bidFcfQWin) : Infinity;
+
+            // BEP Max Bid Cap (where Win NPV = 0):
+            // B = [ bidPreTaxQWin*(1-t) + (B/Q)*t ] * pva  => B * [ 1 - (t/Q)*pva ] = bidPreTaxQWin*(1-t)*pva
+            const denom = 1 - (taxRate / quarters) * pva;
+            const maxBepBid = denom > 0 ? (bidPreTaxQWin * (1 - taxRate) * pva) / denom : 0;
+
+            // ==========================================================
+            // PORTFOLIO AGGREGATION
+            // ==========================================================
+            const totalCapex = techCapex + scmCapex + bidAmount;
+            const remCash = cash - totalCapex;
+
+            const totalExpectedNpv = techNpv + scmExpectedNpv + bidExpectedNpv;
+            const totalBestNpv = (calcNPV(qWacc, [-techCapex, ...Array(quarters).fill((2 * techGainPerGrade - techDepQ)*(1-taxRate)+techDepQ)])) + scmNpvWin + bidNpvWin;
+            const totalWorstNpv = (calcNPV(qWacc, [-techCapex, ...Array(quarters).fill((1 * techGainPerGrade - techDepQ)*(1-taxRate)+techDepQ)])) + scmNpvLose + bidNpvLose;
+
+            // Expected Portfolio Cashflow stream
+            const expectedInitOutflow = -(techCapex + scmProbWin * scmCapex + (1 - scmProbWin) * scmCapex * (1 - taxRate) + winProb * bidAmount + (1 - winProb) * bidAmount * 0.1 * (1 - taxRate));
+            const expectedQuarterlyInflow = techFcfQ + scmProbWin * scmFcfQWin + winProb * bidFcfQWin;
+            const portfolioExpectedCfs = [expectedInitOutflow, ...Array(quarters).fill(expectedQuarterlyInflow)];
+            const portfolioQIrr = calcQuarterlyIRR(portfolioExpectedCfs);
+            const portfolioAnnualIrr = portfolioQIrr > -0.9 ? (Math.pow(1 + portfolioQIrr, 4) - 1) * 100 : -100;
+
+            const portfolioPI = (totalExpectedNpv + Math.abs(expectedInitOutflow)) / Math.abs(expectedInitOutflow);
+            const portfolioPP = expectedQuarterlyInflow > 0 ? Math.abs(expectedInitOutflow) / expectedQuarterlyInflow : Infinity;
+
+            // Update Top Portfolio KPIs
+            const totalNpvEl = document.getElementById('kpi-total-npv');
+            totalNpvEl.innerText = `${totalExpectedNpv >= 0 ? '+' : ''}${totalExpectedNpv.toFixed(1)}억`;
+            totalNpvEl.className = `text-xl sm:text-2xl font-black mt-1 block ${totalExpectedNpv >= 0 ? 'text-blue-600' : 'text-rose-600'}`;
+            document.getElementById('kpi-total-npv-sub').innerText = `전액 낙찰시 +${totalBestNpv.toFixed(1)}억`;
+
+            document.getElementById('kpi-total-irr').innerText = portfolioAnnualIrr > 0 ? `${portfolioAnnualIrr.toFixed(1)}%` : 'N/A';
+            document.getElementById('kpi-total-irr-sub').innerText = portfolioQIrr > 0 ? `분기 IRR ${(portfolioQIrr * 100).toFixed(1)}%` : '손실 구간';
+
+            document.getElementById('kpi-total-capex').innerText = `${totalCapex.toLocaleString()}억 원`;
+            const remCashEl = document.getElementById('kpi-rem-cash');
+            if (remCash >= 0) {
+                remCashEl.innerText = `투입 후 현금잔액 ${remCash.toLocaleString()}억 여유`;
+                remCashEl.className = 'text-[10px] text-emerald-600 font-semibold mt-1 block';
+            } else {
+                remCashEl.innerText = `현금 부족 ${Math.abs(remCash).toLocaleString()}억 (한도초과)`;
+                remCashEl.className = 'text-[10px] text-rose-600 font-bold mt-1 block';
+            }
+
+            document.getElementById('kpi-total-pi').innerText = `${Math.max(0, portfolioPI).toFixed(2)} 배`;
+            document.getElementById('kpi-payback-est').innerText = isFinite(portfolioPP) ? `평균 회수 ${portfolioPP.toFixed(1)}분기` : '회수 불가';
+
+            // Update Project 1 Card
+            document.getElementById('card-tech-npv').innerText = `${techNpv >= 0 ? '+' : ''}${techNpv.toFixed(1)}억 원`;
+            document.getElementById('card-tech-npv').className = `text-xl font-black ${techNpv >= 0 ? 'text-slate-900' : 'text-rose-600'}`;
+            document.getElementById('card-tech-irr').innerText = techAnnualIrr > 0 ? `${techAnnualIrr.toFixed(1)}%` : 'N/A';
+            document.getElementById('card-tech-pp').innerText = isFinite(techPP) ? `${techPP.toFixed(1)} 분기` : '불가';
+            document.getElementById('card-tech-bep').innerText = `분기 ${techBepGainPerGrade.toFixed(1)}억 원 이상`;
+
+            // Update Project 2 Card
+            document.getElementById('card-scm-npv').innerText = `${scmExpectedNpv >= 0 ? '+' : ''}${scmExpectedNpv.toFixed(1)}억 원`;
+            document.getElementById('card-scm-npv').className = `text-xl font-black ${scmExpectedNpv >= 0 ? 'text-slate-900' : 'text-rose-600'}`;
+            document.getElementById('card-scm-irr').innerText = scmAnnualIrrWin > 0 ? `${scmAnnualIrrWin.toFixed(1)}%` : 'N/A';
+            document.getElementById('card-scm-pp').innerText = isFinite(scmPPWin) ? `${scmPPWin.toFixed(1)} 분기` : '불가';
+            document.getElementById('card-scm-bep').innerText = `분기 ${scmBepLogistics.toFixed(1)}억 원 이상`;
+
+            // Update Project 3 Card
+            document.getElementById('card-bid-badge').innerText = `입찰 ${bidAmount}억`;
+            document.getElementById('card-bid-npv').innerText = `${bidExpectedNpv >= 0 ? '+' : ''}${bidExpectedNpv.toFixed(1)}억 원`;
+            document.getElementById('card-bid-npv').className = `text-xl font-black ${bidExpectedNpv >= 0 ? 'text-slate-900' : 'text-rose-600'}`;
+            document.getElementById('card-bid-irr').innerText = bidAnnualIrrWin > 0 ? `${bidAnnualIrrWin.toFixed(1)}%` : 'N/A';
+            document.getElementById('card-bid-pp').innerText = isFinite(bidPPWin) ? `${bidPPWin.toFixed(1)} 분기` : '불가';
+            document.getElementById('card-bid-bep').innerText = `최대 ${Math.round(maxBepBid).toLocaleString()}억 원 이하`;
+
+            // ==========================================================
+            // COMPREHENSIVE FINANCIAL RATIOS DERIVATION (BEFORE vs AFTER)
+            // ==========================================================
+            // 1. Income Statement (IS) Before vs After (Expected Quarterly Impact)
+            const cogsBefore = materialCost + otherCogs;
+            const gpBefore = currSalesBase - cogsBefore;
+            const sgaBefore = logisticsCost + otherSga;
+            const opBefore = gpBefore - sgaBefore;
+
+            // Expected savings & incremental sales in current quarter
+            const expMatSavings = bidPreTaxQWin * winProb; // 재료비 절감 (부품선물)
+            const expLogSavings = scmPreTaxQWin * scmProbWin; // 물류비 절감 (SCM)
+            const expTechSales = techSalesQ; // 신기술 매출 증가
+            // 신기술 순이익 증가분(techPreTaxQ)은 매출증가(techSalesQ)에서 관련 변동원가 차감 후 이익으로 반영
+            const techImpliedCogs = Math.max(0, techSalesQ - techPreTaxQ);
+
+            const salesAfter = currSalesBase + expTechSales;
+            const cogsAfter = Math.max(0, cogsBefore - expMatSavings + techImpliedCogs);
+            const gpAfter = salesAfter - cogsAfter;
+            const sgaAfter = Math.max(0, sgaBefore - expLogSavings);
+            const opAfter = gpAfter - sgaAfter;
+
+            // 2. Balance Sheet (BS) Before vs After
+            const quickAssetsBefore = cash;
+            const currAssetsBefore = cash + inventory;
+            const totalDebtBefore = currLiab + nonCurrLiab;
+
+            // After immediate investment cash outflow (expected net cash spent, plus after-tax operating profit boost)
+            const netCashOutflow = Math.abs(expectedInitOutflow);
+            const incrementalNetIncomeQ = (opAfter - opBefore) * (1 - taxRate);
+            const quickAssetsAfter = Math.max(0, cash - netCashOutflow + incrementalNetIncomeQ);
+            const currAssetsAfter = quickAssetsAfter + inventory;
+            const totalDebtAfter = totalDebtBefore; // 100% 자체 현금 조달 (차입 0원)
+            const equityAfter = equityBase + incrementalNetIncomeQ;
+
+            // 3. Ratio Calculations
+            const currRatioBefore = currLiab > 0 ? (currAssetsBefore / currLiab) * 100 : 999.9;
+            const currRatioAfter = currLiab > 0 ? (currAssetsAfter / currLiab) * 100 : 999.9;
+
+            const quickRatioBefore = currLiab > 0 ? (quickAssetsBefore / currLiab) * 100 : 999.9;
+            const quickRatioAfter = currLiab > 0 ? (quickAssetsAfter / currLiab) * 100 : 999.9;
+
+            const debtRatioBefore = (totalDebtBefore / equityBase) * 100;
+            const debtRatioAfter = (totalDebtAfter / equityAfter) * 100;
+
+            const gpmBefore = (gpBefore / currSalesBase) * 100;
+            const gpmAfter = (gpAfter / salesAfter) * 100;
+
+            const opmBefore = (opBefore / currSalesBase) * 100;
+            const opmAfter = (opAfter / salesAfter) * 100;
+
+            const salesGrowthBefore = ((currSalesBase - prevSales) / prevSales) * 100;
+            const salesGrowthAfter = ((salesAfter - prevSales) / prevSales) * 100;
+
+            const opGrowthBefore = prevOp !== 0 ? ((opBefore - prevOp) / Math.abs(prevOp)) * 100 : 0;
+            const opGrowthAfter = prevOp !== 0 ? ((opAfter - prevOp) / Math.abs(prevOp)) * 100 : 0;
+
+            // Update Financial Ratio Summary Cards
+            document.getElementById('ratio-curr-before').innerText = currLiab > 0 ? `${currRatioBefore.toFixed(1)}%` : '∞ (무부채)';
+            document.getElementById('ratio-curr-after').innerText = currLiab > 0 ? `${currRatioAfter.toFixed(1)}%` : '∞ (무부채)';
+
+            document.getElementById('ratio-quick-before').innerText = currLiab > 0 ? `${quickRatioBefore.toFixed(1)}%` : '∞ (무부채)';
+            document.getElementById('ratio-quick-after').innerText = currLiab > 0 ? `${quickRatioAfter.toFixed(1)}%` : '∞ (무부채)';
+
+            document.getElementById('ratio-debt-before').innerText = `${debtRatioBefore.toFixed(1)}%`;
+            document.getElementById('ratio-debt-after').innerText = `${debtRatioAfter.toFixed(1)}%`;
+
+            document.getElementById('ratio-gpm-before').innerText = `${gpmBefore.toFixed(1)}%`;
+            document.getElementById('ratio-gpm-after').innerText = `${gpmAfter.toFixed(1)}%`;
+
+            document.getElementById('ratio-opm-before').innerText = `${opmBefore.toFixed(1)}%`;
+            document.getElementById('ratio-opm-after').innerText = `${opmAfter.toFixed(1)}%`;
+            const opmDiff = opmAfter - opmBefore;
+            document.getElementById('ratio-opm-diff').innerText = `${opmDiff >= 0 ? '+' : ''}${opmDiff.toFixed(2)}%p ${opmDiff >= 0 ? '상승' : '하락'}`;
+
+            document.getElementById('ratio-sales-g-before').innerText = `${salesGrowthBefore >= 0 ? '+' : ''}${salesGrowthBefore.toFixed(1)}%`;
+            document.getElementById('ratio-sales-g-after').innerText = `${salesGrowthAfter >= 0 ? '+' : ''}${salesGrowthAfter.toFixed(1)}%`;
+
+            document.getElementById('ratio-op-g-before').innerText = `${opGrowthBefore >= 0 ? '+' : ''}${opGrowthBefore.toFixed(1)}%`;
+            document.getElementById('ratio-op-g-after').innerText = `${opGrowthAfter >= 0 ? '+' : ''}${opGrowthAfter.toFixed(1)}%`;
+            const opGDiff = opGrowthAfter - opGrowthBefore;
+            document.getElementById('ratio-op-g-diff').innerText = `${opGDiff >= 0 ? '+' : ''}${opGDiff.toFixed(1)}%p 도약`;
+
+            const healthBadge = document.getElementById('ratio-health-badge');
+            if (currLiab === 0 || (quickRatioAfter >= 100 && debtRatioAfter <= 50)) {
+                healthBadge.innerText = '재무건전성 최상 (당좌100%↑ · 저부채)';
+                healthBadge.className = 'text-[11px] bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-lg font-bold border border-emerald-200';
+            } else {
+                healthBadge.innerText = '유동성 모니터링 필요 (현금지출 확대)';
+                healthBadge.className = 'text-[11px] bg-amber-50 text-amber-700 px-2.5 py-1 rounded-lg font-bold border border-amber-200';
+            }
+
+            // Populate Financial Ratios Detailed Table
+            const ratioRows = [
+                {
+                    cat: '안정성', catColor: 'text-sky-700', name: '유동비율',
+                    formula: '유동자산 / 유동부채',
+                    before: currLiab > 0 ? `${currRatioBefore.toFixed(1)}% (${currAssetsBefore.toFixed(0)}/${currLiab})` : '무부채(∞)',
+                    after: currLiab > 0 ? `${currRatioAfter.toFixed(1)}% (${currAssetsAfter.toFixed(0)}/${currLiab})` : '무부채(∞)',
+                    diff: currLiab > 0 ? `${(currRatioAfter - currRatioBefore).toFixed(1)}%p (${currRatioAfter >= 200 ? '우량 ≥200%' : '양호'})` : '초우량 유지'
+                },
+                {
+                    cat: '안정성', catColor: 'text-sky-700', name: '당좌비율',
+                    formula: '당좌자산 / 유동부채',
+                    before: currLiab > 0 ? `${quickRatioBefore.toFixed(1)}% (${quickAssetsBefore.toFixed(0)}/${currLiab})` : '무부채(∞)',
+                    after: currLiab > 0 ? `${quickRatioAfter.toFixed(1)}% (${quickAssetsAfter.toFixed(0)}/${currLiab})` : '무부채(∞)',
+                    diff: currLiab > 0 ? `${(quickRatioAfter - quickRatioBefore).toFixed(1)}%p (${quickRatioAfter >= 100 ? '안전 ≥100%' : '주의'})` : '초우량 유지'
+                },
+                {
+                    cat: '안정성', catColor: 'text-sky-700', name: '부채비율',
+                    formula: '총부채 / 자기자본',
+                    before: `${debtRatioBefore.toFixed(1)}% (${totalDebtBefore}/${equityBase})`,
+                    after: `${debtRatioAfter.toFixed(1)}% (${totalDebtAfter}/${equityAfter.toFixed(0)})`,
+                    diff: `${(debtRatioAfter - debtRatioBefore).toFixed(2)}%p (차입 0원 개선)`
+                },
+                {
+                    cat: '수익성', catColor: 'text-emerald-700', name: '매출총이익률',
+                    formula: '매출총이익 / 매출액',
+                    before: `${gpmBefore.toFixed(2)}% (${gpBefore.toFixed(0)}/${currSalesBase})`,
+                    after: `${gpmAfter.toFixed(2)}% (${gpAfter.toFixed(0)}/${salesAfter.toFixed(0)})`,
+                    diff: `${(gpmAfter - gpmBefore) >= 0 ? '+' : ''}${(gpmAfter - gpmBefore).toFixed(2)}%p (재료비절감)`
+                },
+                {
+                    cat: '수익성', catColor: 'text-emerald-700', name: '영업이익률',
+                    formula: '영업이익 / 매출액',
+                    before: `${opmBefore.toFixed(2)}% (${opBefore.toFixed(0)}/${currSalesBase})`,
+                    after: `${opmAfter.toFixed(2)}% (${opAfter.toFixed(0)}/${salesAfter.toFixed(0)})`,
+                    diff: `${opmDiff >= 0 ? '+' : ''}${opmDiff.toFixed(2)}%p (물류·원가절감)`
+                },
+                {
+                    cat: '성장성', catColor: 'text-blue-700', name: '매출액증가율',
+                    formula: '(당기-전기매출) / 전기매출',
+                    before: `${salesGrowthBefore >= 0 ? '+' : ''}${salesGrowthBefore.toFixed(2)}%`,
+                    after: `${salesGrowthAfter >= 0 ? '+' : ''}${salesGrowthAfter.toFixed(2)}%`,
+                    diff: `${(salesGrowthAfter - salesGrowthBefore) >= 0 ? '+' : ''}${(salesGrowthAfter - salesGrowthBefore).toFixed(2)}%p (신기술효과)`
+                },
+                {
+                    cat: '성장성', catColor: 'text-blue-700', name: '영업이익증가율',
+                    formula: '(당기-전기영업익) / 전기영업익',
+                    before: `${opGrowthBefore >= 0 ? '+' : ''}${opGrowthBefore.toFixed(2)}%`,
+                    after: `${opGrowthAfter >= 0 ? '+' : ''}${opGrowthAfter.toFixed(2)}%`,
+                    diff: `${opGDiff >= 0 ? '+' : ''}${opGDiff.toFixed(2)}%p (이익레버리지)`
+                }
+            ];
+
+            document.getElementById('financial-ratios-table').innerHTML = ratioRows.map(r => `
+                <tr>
+                    <td class="py-2 px-3 text-left font-bold ${r.catColor}">${r.cat}</td>
+                    <td class="py-2 px-3 text-left font-extrabold text-slate-800">${r.name}</td>
+                    <td class="py-2 px-3 text-left text-slate-500">${r.formula}</td>
+                    <td class="py-2 px-3 text-slate-600">${r.before}</td>
+                    <td class="py-2 px-3 font-extrabold text-slate-900">${r.after}</td>
+                    <td class="py-2 px-3 font-bold text-indigo-600">${r.diff}</td>
+                </tr>
+            `).join('');
+
+            // Update Table
+            const tableBody = document.getElementById('fcf-summary-table');
+            tableBody.innerHTML = `
+                <tr>
+                    <td class="py-2.5 px-3 text-left font-bold text-blue-700">① 신기술 B (100% 성공)</td>
+                    <td class="py-2.5 px-3 font-medium text-rose-600">-150.0억</td>
+                    <td class="py-2.5 px-3">+${techPreTaxQ.toFixed(1)}억</td>
+                    <td class="py-2.5 px-3">+${(techDepQ * taxRate).toFixed(2)}억</td>
+                    <td class="py-2.5 px-3 font-bold text-slate-800">+${techFcfQ.toFixed(1)}억</td>
+                    <td class="py-2.5 px-3 font-extrabold text-blue-600">${techNpv >= 0 ? '+' : ''}${techNpv.toFixed(1)}억</td>
+                </tr>
+                <tr>
+                    <td class="py-2.5 px-3 text-left font-bold text-emerald-700">② SCM 도입 (80% 가중)</td>
+                    <td class="py-2.5 px-3 font-medium text-rose-600">-20.0억</td>
+                    <td class="py-2.5 px-3">+${(scmPreTaxQWin * scmProbWin).toFixed(1)}억</td>
+                    <td class="py-2.5 px-3">+${(scmDepQ * taxRate * scmProbWin).toFixed(2)}억</td>
+                    <td class="py-2.5 px-3 font-bold text-slate-800">+${(scmFcfQWin * scmProbWin).toFixed(1)}억</td>
+                    <td class="py-2.5 px-3 font-extrabold text-emerald-600">${scmExpectedNpv >= 0 ? '+' : ''}${scmExpectedNpv.toFixed(1)}억</td>
+                </tr>
+                <tr>
+                    <td class="py-2.5 px-3 text-left font-bold text-amber-700">③ 부품선물 (${Math.round(winProb*100)}% 낙찰가중)</td>
+                    <td class="py-2.5 px-3 font-medium text-rose-600">-${bidAmount.toFixed(1)}억</td>
+                    <td class="py-2.5 px-3">+${(bidPreTaxQWin * winProb).toFixed(1)}억</td>
+                    <td class="py-2.5 px-3">+${(bidDepQ * taxRate * winProb).toFixed(2)}억</td>
+                    <td class="py-2.5 px-3 font-bold text-slate-800">+${(bidFcfQWin * winProb).toFixed(1)}억</td>
+                    <td class="py-2.5 px-3 font-extrabold text-amber-600">${bidExpectedNpv >= 0 ? '+' : ''}${bidExpectedNpv.toFixed(1)}억</td>
+                </tr>
+                <tr class="bg-slate-50 font-extrabold text-slate-900 border-t-2 border-slate-300">
+                    <td class="py-2.5 px-3 text-left">통합 포트폴리오 합계</td>
+                    <td class="py-2.5 px-3 text-rose-600">-${totalCapex.toFixed(1)}억</td>
+                    <td class="py-2.5 px-3">+${(techPreTaxQ + scmPreTaxQWin*scmProbWin + bidPreTaxQWin*winProb).toFixed(1)}억</td>
+                    <td class="py-2.5 px-3">+${((techDepQ + scmDepQ*scmProbWin + bidDepQ*winProb)*taxRate).toFixed(2)}억</td>
+                    <td class="py-2.5 px-3 text-blue-700">+${expectedQuarterlyInflow.toFixed(1)}억</td>
+                    <td class="py-2.5 px-3 text-blue-700">${totalExpectedNpv >= 0 ? '+' : ''}${totalExpectedNpv.toFixed(1)}억</td>
+                </tr>
+            `;
+
+            // Update Strategic Advice Box
+            const adviceEl = document.getElementById('strategy-advice-text');
+            if (bidAmount <= maxBepBid) {
+                adviceEl.innerHTML = `현재 기말현금 <strong>${cash}억 원</strong> 기준, 부품 선물 최대 입찰 한도(60%)는 <strong>${maxBidLimit}억 원</strong>이며 손익분기(BEP) 최대 흑자 한도는 <strong>${Math.round(maxBepBid)}억 원</strong>입니다. 제시하신 <strong>${bidAmount}억 원</strong> 입찰은 낙찰 시 확실한 NPV(+${bidNpvWin.toFixed(1)}억)를 창출하며, 설령 패찰하더라도 입찰금의 10%(-${(bidAmount*0.1).toFixed(1)}억)만 비용 처리되므로 <strong>경쟁사 제압을 위해 BEP 한도(${Math.min(maxBidLimit, Math.round(maxBepBid))}억) 내 공격적 상향 입찰</strong>이 유리합니다.`;
+            } else {
+                adviceEl.innerHTML = `<span class="text-rose-400 font-bold">[주의: 과다 입찰 경고]</span> 현재 입찰가 <strong>${bidAmount}억 원</strong>은 손익분기 최대 한도(<strong>${Math.round(maxBepBid)}억 원</strong>)를 초과하여 낙찰되더라도 순현가 손실(NPV ${bidNpvWin.toFixed(1)}억)이 발생합니다. 입찰가를 <strong>${Math.round(maxBepBid)}억 원 이하</strong>로 하향 조정하십시오.`;
+            }
+
+            // Cache data for charts & export
+            cachedData = {
+                cash, maxBidLimit, bidAmount, materialCost, logisticsCost, quarters, annualWacc, taxRate, qWacc, pva,
+                techSalesPerGrade, techGainPerGrade, winProb,
+                techNpv, techAnnualIrr, techPP, techBepGainPerGrade, techFcfQ,
+                scmExpectedNpv, scmAnnualIrrWin, scmPPWin, scmBepLogistics, scmFcfQWin, scmNpvWin, scmNpvLose,
+                bidExpectedNpv, bidAnnualIrrWin, bidPPWin, maxBepBid, bidFcfQWin, bidNpvWin, bidNpvLose, bidPreTaxQWin,
+                totalCapex, remCash, totalExpectedNpv, totalBestNpv, totalWorstNpv, portfolioAnnualIrr, portfolioPI,
+                expectedInitOutflow, expectedQuarterlyInflow,
+                // Financial Ratios cached
+                currLiab, currRatioBefore, currRatioAfter, quickRatioBefore, quickRatioAfter,
+                debtRatioBefore, debtRatioAfter, gpmBefore, gpmAfter, opmBefore, opmAfter,
+                salesGrowthBefore, salesGrowthAfter, opGrowthBefore, opGrowthAfter,
+                currSalesBase, salesAfter, opBefore, opAfter
+            };
+
+            renderChart();
+        }
+
+        function renderChart() {
+            const ctx = document.getElementById('mainChart').getContext('2d');
+            if (chartInstance) {
+                chartInstance.destroy();
+            }
+
+            const d = cachedData;
+            const subtitle = document.getElementById('chart-subtitle');
+
+            if (currentChartTab === 'scenario') {
+                subtitle.innerText = '시나리오별 누적 할인 NPV 추이 (전액 낙찰·최선 vs 확률 기댓값 vs 최악·패찰)';
+                const labels = ['초기(t=0)', ...Array.from({ length: d.quarters }, (_, i) => `${i + 1}분기`)];
+
+                // 1. Expected trajectory
+                let expCum = [d.expectedInitOutflow];
+                for (let t = 1; t <= d.quarters; t++) {
+                    expCum.push(expCum[t - 1] + d.expectedQuarterlyInflow / Math.pow(1 + d.qWacc, t));
+                }
+
+                // 2. Best Case trajectory (Tech 2등급, SCM 성공, 부품선물 낙찰)
+                const bestInit = -(150 + 20 + d.bidAmount);
+                const bestTechQ = (2 * d.techGainPerGrade - (150 / d.quarters)) * (1 - d.taxRate) + (150 / d.quarters);
+                const bestInflowQ = bestTechQ + d.scmFcfQWin + d.bidFcfQWin;
+                let bestCum = [bestInit];
+                for (let t = 1; t <= d.quarters; t++) {
+                    bestCum.push(bestCum[t - 1] + bestInflowQ / Math.pow(1 + d.qWacc, t));
+                }
+
+                // 3. Worst Case trajectory (Tech 1등급, SCM 실패 -20억, 부품선물 패찰 -10%)
+                const worstInit = -(150 + 20 * (1 - d.taxRate) + d.bidAmount * 0.1 * (1 - d.taxRate));
+                const worstTechQ = (1 * d.techGainPerGrade - (150 / d.quarters)) * (1 - d.taxRate) + (150 / d.quarters);
+                let worstCum = [worstInit];
+                for (let t = 1; t <= d.quarters; t++) {
+                    worstCum.push(worstCum[t - 1] + worstTechQ / Math.pow(1 + d.qWacc, t));
+                }
+
+                chartInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels,
+                        datasets: [
+                            {
+                                label: '최선 시나리오 (전액 낙찰·2등급)',
+                                data: bestCum.map(v => Math.round(v * 10) / 10),
+                                borderColor: '#10b981',
+                                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                                borderWidth: 2,
+                                borderDash: [5, 5],
+                                tension: 0.25
+                            },
+                            {
+                                label: '기댓값 시나리오 (확률 가중 EV)',
+                                data: expCum.map(v => Math.round(v * 10) / 10),
+                                borderColor: '#2563eb',
+                                backgroundColor: 'rgba(37, 99, 235, 0.12)',
+                                borderWidth: 3.5,
+                                fill: true,
+                                tension: 0.25
+                            },
+                            {
+                                label: '최악 시나리오 (SCM실패·부품패찰)',
+                                data: worstCum.map(v => Math.round(v * 10) / 10),
+                                borderColor: '#f43f5e',
+                                borderWidth: 2,
+                                tension: 0.25
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { position: 'top', labels: { font: { size: 11 } } } },
+                        scales: {
+                            y: { grid: { color: '#f1f5f9' }, ticks: { callback: v => v + '억' } },
+                            x: { grid: { display: false } }
+                        }
+                    }
+                });
+
+            } else if (currentChartTab === 'ratios') {
+                subtitle.innerText = '전략투자 집행 전(Base) vs 투자 후(기대반영) 핵심 재무비율 비교 (%)';
+                const labels = ['유동비율', '당좌비율', '부채비율', '매출총이익률', '영업이익률', '매출액증가율', '영업이익증가율'];
+                const beforeVals = [
+                    d.currLiab > 0 ? Math.min(600, Math.round(d.currRatioBefore * 10) / 10) : 0,
+                    d.currLiab > 0 ? Math.min(600, Math.round(d.quickRatioBefore * 10) / 10) : 0,
+                    Math.round(d.debtRatioBefore * 10) / 10,
+                    Math.round(d.gpmBefore * 10) / 10,
+                    Math.round(d.opmBefore * 10) / 10,
+                    Math.round(d.salesGrowthBefore * 10) / 10,
+                    Math.round(d.opGrowthBefore * 10) / 10
+                ];
+                const afterVals = [
+                    d.currLiab > 0 ? Math.min(600, Math.round(d.currRatioAfter * 10) / 10) : 0,
+                    d.currLiab > 0 ? Math.min(600, Math.round(d.quickRatioAfter * 10) / 10) : 0,
+                    Math.round(d.debtRatioAfter * 10) / 10,
+                    Math.round(d.gpmAfter * 10) / 10,
+                    Math.round(d.opmAfter * 10) / 10,
+                    Math.round(d.salesGrowthAfter * 10) / 10,
+                    Math.round(d.opGrowthAfter * 10) / 10
+                ];
+
+                chartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels,
+                        datasets: [
+                            {
+                                label: '투자 집행 전 (Base %)',
+                                data: beforeVals,
+                                backgroundColor: '#94a3b8',
+                                borderRadius: 6
+                            },
+                            {
+                                label: '전략투자 집행 후 (기대반영 %)',
+                                data: afterVals,
+                                backgroundColor: '#4f46e5',
+                                borderRadius: 6
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { position: 'top', labels: { font: { size: 11 } } } },
+                        scales: {
+                            y: { grid: { color: '#f1f5f9' }, ticks: { callback: v => v + '%' } },
+                            x: { grid: { display: false } }
+                        }
+                    }
+                });
+
+            } else if (currentChartTab === 'bidding') {
+                subtitle.innerText = `부품 선물 입찰금액(40억 ~ ${d.maxBidLimit}억) 변동에 따른 낙찰시 NPV vs 패찰시 10% 페널티 곡선`;
+                const step = Math.max(20, Math.floor((d.maxBidLimit - 40) / 10));
+                const bidPoints = [];
+                for (let b = 40; b <= d.maxBidLimit; b += step) bidPoints.push(b);
+                if (bidPoints[bidPoints.length - 1] !== d.maxBidLimit) bidPoints.push(d.maxBidLimit);
+
+                const winNpvs = bidPoints.map(b => {
+                    const dep = b / d.quarters;
+                    const fcf = (d.bidPreTaxQWin - dep) * (1 - d.taxRate) + dep;
+                    return Math.round(calcNPV(d.qWacc, [-b, ...Array(d.quarters).fill(fcf)]) * 10) / 10;
+                });
+
+                const losePenalties = bidPoints.map(b => Math.round((-b * 0.1 * (1 - d.taxRate)) * 10) / 10);
+
+                chartInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: bidPoints.map(b => b + '억'),
+                        datasets: [
+                            {
+                                label: '낙찰 성공 시 순현재가치 (NPV)',
+                                data: winNpvs,
+                                borderColor: '#d97706',
+                                backgroundColor: 'rgba(245, 158, 11, 0.15)',
+                                borderWidth: 3,
+                                fill: true,
+                                tension: 0.2
+                            },
+                            {
+                                label: '입찰 실패(패찰) 시 10% 세후 페널티',
+                                data: losePenalties,
+                                borderColor: '#e11d48',
+                                borderWidth: 2,
+                                borderDash: [4, 4],
+                                tension: 0.2
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { position: 'top', labels: { font: { size: 11 } } } },
+                        scales: {
+                            y: { grid: { color: '#f1f5f9' }, ticks: { callback: v => v + '억' } },
+                            x: { grid: { display: false } }
+                        }
+                    }
+                });
+
+            } else if (currentChartTab === 'compare') {
+                subtitle.innerText = '3대 전략투자 안건별 초기 투자금 대비 기대 NPV 창출 규모 비교';
+                chartInstance = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['① 신기술 B (CEO)', '② SCM 도입 (COO)', '③ 부품 선물입찰 (CFO)'],
+                        datasets: [
+                            {
+                                label: '초기 입찰/투자금 (억 원)',
+                                data: [150, 20, d.bidAmount],
+                                backgroundColor: '#94a3b8',
+                                borderRadius: 6
+                            },
+                            {
+                                label: '확률 가중 기대 NPV (억 원)',
+                                data: [
+                                    Math.round(d.techNpv * 10) / 10,
+                                    Math.round(d.scmExpectedNpv * 10) / 10,
+                                    Math.round(d.bidExpectedNpv * 10) / 10
+                                ],
+                                backgroundColor: ['#2563eb', '#10b981', '#f59e0b'],
+                                borderRadius: 6
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { position: 'top', labels: { font: { size: 11 } } } },
+                        scales: {
+                            y: { grid: { color: '#f1f5f9' }, ticks: { callback: v => v + '억' } },
+                            x: { grid: { display: false } }
+                        }
+                    }
+                });
+            }
+        }
+
+        function copyStrategicReport() {
+            const d = cachedData;
+            const currStr = d.currLiab > 0 ? `${d.currRatioBefore.toFixed(1)}% -> ${d.currRatioAfter.toFixed(1)}%` : '무부채(∞)';
+            const quickStr = d.currLiab > 0 ? `${d.quickRatioBefore.toFixed(1)}% -> ${d.quickRatioAfter.toFixed(1)}%` : '무부채(∞)';
+            const text = 
+`[Biz_MBA 전략투자 포트폴리오 및 재무비율 의사결정 보고서]
+====================================================
+■ 기업 현황: 무차입 기조 / 기말현금(당좌자산) ${d.cash}억 원 / 생산성 전 부문 1등급
+■ 스크리닝 결과:
+  - [채택/입찰] ① 신기술 B (150억), ③ SCM 도입 (20억), ⑤ 부품 선물투자 (${d.bidAmount}억)
+  - [전략 제외] ② CRM 도입(20억), ④ 조직문화 혁신(20억) -> 이미 생산성 1등급 포화로 제외
+====================================================
+1. 통합 포트폴리오 재무 타당성 (효익 ${d.quarters}분기, WACC ${(d.annualWacc*100).toFixed(1)}%)
+  - 총 소요 자금: ${d.totalCapex}억 원 (집행 후 현금 잔액: ${d.remCash}억 원 여유)
+  - 통합 기대 NPV (확률가중 EV): ${d.totalExpectedNpv >= 0 ? '+' : ''}${d.totalExpectedNpv.toFixed(1)}억 원 (전액 낙찰시 +${d.totalBestNpv.toFixed(1)}억 원)
+  - 통합 연간 기대 IRR: ${d.portfolioAnnualIrr > 0 ? d.portfolioAnnualIrr.toFixed(1) + '%' : 'N/A'} (수익성지수 PI: ${d.portfolioPI.toFixed(2)}배)
+
+2. 핵심 재무비율 변화 (투자 전 Base -> 전략투자 집행 후 기대반영)
+  [안정성 비율]
+   - 유동비율 (유동자산/유동부채): ${currStr}
+   - 당좌비율 (당좌자산/유동부채): ${quickStr}
+   - 부채비율 (총부채/자기자본): ${d.debtRatioBefore.toFixed(1)}% -> ${d.debtRatioAfter.toFixed(1)}% (자체 현금 조달로 차입 증가 0원)
+  [수익성 비율]
+   - 매출총이익률 (매출총이익/매출액): ${d.gpmBefore.toFixed(2)}% -> ${d.gpmAfter.toFixed(2)}% (+${(d.gpmAfter - d.gpmBefore).toFixed(2)}%p)
+   - 영업이익률 (영업이익/매출액): ${d.opmBefore.toFixed(2)}% -> ${d.opmAfter.toFixed(2)}% (+${(d.opmAfter - d.opmBefore).toFixed(2)}%p)
+  [성장성 비율 (전기 대비)]
+   - 매출액증가율: ${d.salesGrowthBefore >= 0 ? '+' : ''}${d.salesGrowthBefore.toFixed(2)}% -> ${d.salesGrowthAfter >= 0 ? '+' : ''}${d.salesGrowthAfter.toFixed(2)}%
+   - 영업이익증가율: ${d.opGrowthBefore >= 0 ? '+' : ''}${d.opGrowthBefore.toFixed(2)}% -> ${d.opGrowthAfter >= 0 ? '+' : ''}${d.opGrowthAfter.toFixed(2)}%
+
+3. 안건별 핵심 지표 및 손익분기(BEP) 요약
+  ① 신기술 B (150억, 성공 100%): 기대 NPV ${d.techNpv >= 0 ? '+' : ''}${d.techNpv.toFixed(1)}억 / BEP 등급당 분기이익 ${d.techBepGainPerGrade.toFixed(1)}억 이상
+  ② SCM 도입 (20억, 성공 80%): 기대 NPV ${d.scmExpectedNpv >= 0 ? '+' : ''}${d.scmExpectedNpv.toFixed(1)}억 / BEP 최소 분기물류비 ${d.scmBepLogistics.toFixed(1)}억 이상
+  ③ 부품 선물투자 (입찰 ${d.bidAmount}억): 기대 NPV ${d.bidExpectedNpv >= 0 ? '+' : ''}${d.bidExpectedNpv.toFixed(1)}억 (패찰시 10% 손실 -${(d.bidAmount*0.1).toFixed(1)}억)
+     -> 규정 최대 입찰한도(당좌자산 60%): ${d.maxBidLimit}억 원 / BEP 흑자 한도: ${Math.round(d.maxBepBid)}억 원 이하
+====================================================`;
+
+            const el = document.createElement('textarea');
+            el.value = text;
+            document.body.appendChild(el);
+            el.select();
+            document.execCommand('copy');
+            document.body.removeChild(el);
+
+            const toast = document.getElementById('toast');
+            toast.classList.remove('opacity-0', 'translate-y-4', 'pointer-events-none');
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-4', 'pointer-events-none');
+            }, 2500);
+        }
+
+        window.onload = function() {
+            recalculateAll();
+        };
+    </script>
+</body>
+</html>
